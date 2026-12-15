@@ -1,248 +1,390 @@
-let currentLang = 'ar';
-let isSlidesMode = false;
-let currentSlide = 0;
-let currentAudio = null;
-
-const UI_LABELS = {
-  ar: {
-    author: 'تأليف / مهندسة سحر زكي | باحثة وكاتبة',
-    platform: 'منصة TriBook Space للكتب التفاعلية',
-    slidesBtn: 'وضع الشرائح',
-    scrollBtn: 'عرض التمرير',
-    pdfBtn: 'حفظ PDF / طباعة',
-    listen: '🔊 استماع',
-    stop: '⏹ إيقاف',
-    prev: 'السابق',
-    next: 'التالي',
-    toc: 'الفهرس الرئيسي',
-    prevCh: 'الفصل السابق',
-    nextCh: 'الفصل التالي'
-  },
-  tr: {
-    author: 'Yazar / Müh. Sahar Zaki | Araştırmacı & Yazar',
-    platform: 'TriBook Space Etkileşimli Kitap Platformu',
-    slidesBtn: 'Slayt Modu',
-    scrollBtn: 'Kaydırma Görünümü',
-    pdfBtn: 'PDF Kaydet / Yazdır',
-    listen: '🔊 Dinle',
-    stop: '⏹ Durdur',
-    prev: 'Önceki',
-    next: 'Sonraki',
-    toc: 'Ana İçindekiler',
-    prevCh: 'Önceki Bölüm',
-    nextCh: 'Sonraki Bölüm'
-  },
-  en: {
-    author: 'By Eng. Sahar Zaki | Researcher & Author',
-    platform: 'TriBook Space Interactive Books',
-    slidesBtn: 'Slides Mode',
-    scrollBtn: 'Scroll View',
-    pdfBtn: 'Save PDF / Print',
-    listen: '🔊 Listen',
-    stop: '⏹ Stop',
-    prev: 'Previous',
-    next: 'Next',
-    toc: 'Main Index',
-    prevCh: 'Previous Chapter',
-    nextCh: 'Next Chapter'
+/* TriDeck & TriBook Shared Interactive Engine v4.2 - Enhanced Arabic & Turkish Audio */
+(function () {
+  // Inject no-referrer meta tag so cloud TTS works on GitHub Pages without 403 Referer blocks
+  if (!document.querySelector('meta[name="referrer"]')) {
+    const meta = document.createElement('meta');
+    meta.name = 'referrer';
+    meta.content = 'no-referrer';
+    document.head.appendChild(meta);
   }
-};
 
-function adjustSpacer() {
-  const hdr = document.getElementById('fixedHeader');
-  const spc = document.getElementById('headerSpacer');
-  if (hdr && spc) {
-    spc.style.height = (hdr.offsetHeight + 10) + 'px';
-  }
-}
+  let currentLang = 'ar';
+  let isSlideMode = false;
+  let currentSlide = 0;
+  let activeAudio = null;
+  let isSpeaking = false;
+  let speechQueue = [];
+  let fallbackTimer = null;
 
-function stopAudio() {
-  try {
-    if (window.speechSynthesis) window.speechSynthesis.cancel();
-    if (currentAudio) {
-      currentAudio.pause();
-      currentAudio = null;
-    }
-  } catch (e) {}
-}
+  const langConfig = {
+    ar: { dir: 'rtl', tts: 'ar', synth: 'ar-SA', slideLabel: 'وضع الشرائح', scrollLabel: 'وضع التمرير', prev: 'السابق', next: 'التالي' },
+    tr: { dir: 'ltr', tts: 'tr', synth: 'tr-TR', slideLabel: 'Slayt Modu', scrollLabel: 'Kaydırma Modu', prev: 'Önceki', next: 'Sonraki' },
+    en: { dir: 'ltr', tts: 'en', synth: 'en-US', slideLabel: 'Slides Mode', scrollLabel: 'Scroll Mode', prev: 'Previous', next: 'Next' }
+  };
 
-function speakCard(btn) {
-  stopAudio();
-  const card = btn.closest('.card');
-  if (!card) return;
-  const title = card.querySelector('h2') ? card.querySelector('h2').innerText : '';
-  const items = Array.from(card.querySelectorAll('li')).map(li => li.innerText).join('. ');
-  const fullText = (title + '. ' + items).trim();
-  if (!fullText) return;
-
-  const langCode = currentLang === 'ar' ? 'ar' : (currentLang === 'tr' ? 'tr' : 'en');
-  if (langCode === 'ar' || langCode === 'tr') {
-    playCloudTTS(fullText, langCode);
-  } else {
+  function getSavedLang() {
     try {
-      if ('speechSynthesis' in window) {
-        const utt = new SpeechSynthesisUtterance(fullText);
-        utt.lang = 'en-US';
-        utt.rate = 0.95;
-        window.speechSynthesis.speak(utt);
-      } else {
-        playCloudTTS(fullText, 'en');
-      }
+      return localStorage.getItem('tribook_lang') || 'ar';
     } catch (e) {
-      playCloudTTS(fullText, 'en');
+      return 'ar';
     }
   }
-}
 
-function playCloudTTS(text, lang) {
-  const chunks = [];
-  const sentences = text.split(/[.،؛!؟\n]+/).map(s => s.trim()).filter(Boolean);
-  for (const s of sentences) {
-    if (s.length <= 160) {
-      chunks.push(s);
-    } else {
-      for (let i = 0; i < s.length; i += 160) {
-        chunks.push(s.slice(i, i + 160));
+  function saveLang(lang) {
+    try {
+      localStorage.setItem('tribook_lang', lang);
+    } catch (e) {}
+  }
+
+  window.adjustSpacer = function () {
+    const header = document.querySelector('.sticky-header') || document.querySelector('header');
+    const spacer = document.getElementById('headerSpacer');
+    if (header && spacer) {
+      spacer.style.height = (header.offsetHeight + 12) + 'px';
+    }
+  };
+
+  window.setLang = function (lang) {
+    if (!langConfig[lang]) lang = 'ar';
+    window.stopAudio();
+    currentLang = lang;
+    saveLang(lang);
+
+    document.documentElement.lang = lang;
+    document.documentElement.dir = langConfig[lang].dir;
+    document.body.className = document.body.className.replace(/\blang-(ar|tr|en)\b/g, '').trim() + ' lang-' + lang;
+
+    document.querySelectorAll('.lang-btn').forEach(btn => {
+      const btnLang = btn.getAttribute('data-lang') || (btn.textContent.includes('العربية') ? 'ar' : btn.textContent.includes('Türkçe') ? 'tr' : 'en');
+      btn.classList.toggle('active', btnLang === lang);
+    });
+
+    document.querySelectorAll('[data-lang-block]').forEach(el => {
+      el.style.display = (el.getAttribute('data-lang-block') === lang) ? '' : 'none';
+    });
+
+    // Support class-based visibility (.lang-content.ar / .tr / .en)
+    document.querySelectorAll('.lang-content').forEach(el => {
+      el.style.display = el.classList.contains(lang) ? '' : 'none';
+    });
+
+    const modeBtn = document.getElementById('modeBtn');
+    if (modeBtn) {
+      modeBtn.textContent = isSlideMode ? langConfig[lang].scrollLabel : langConfig[lang].slideLabel;
+    }
+
+    updateSlideView();
+    setTimeout(window.adjustSpacer, 50);
+  };
+
+  function getCards() {
+    return Array.from(document.querySelectorAll('.card'));
+  }
+
+  function buildDots() {
+    const dotsWrap = document.getElementById('slideDots');
+    if (!dotsWrap) return;
+    const cards = getCards();
+    dotsWrap.innerHTML = '';
+    cards.forEach((_, idx) => {
+      const dot = document.createElement('span');
+      dot.className = 'dot' + (idx === currentSlide ? ' active' : '');
+      dot.onclick = function (e) {
+        e.stopPropagation();
+        window.goToSlide(idx);
+      };
+      dotsWrap.appendChild(dot);
+    });
+  }
+
+  function updateSlideView() {
+    const cards = getCards();
+    const nav = document.getElementById('slideNav');
+    if (!cards.length) return;
+
+    if (!isSlideMode) {
+      cards.forEach(c => {
+        c.style.display = '';
+        c.classList.remove('active-slide');
+      });
+      if (nav) nav.style.display = 'none';
+      return;
+    }
+
+    if (currentSlide >= cards.length) currentSlide = 0;
+    if (currentSlide < 0) currentSlide = cards.length - 1;
+
+    cards.forEach((c, idx) => {
+      if (idx === currentSlide) {
+        c.style.display = 'block';
+        c.classList.add('active-slide');
+      } else {
+        c.style.display = 'none';
+        c.classList.remove('active-slide');
+      }
+    });
+
+    if (nav) {
+      nav.style.display = 'flex';
+      const prevBtn = document.getElementById('prevSlideBtn');
+      const nextBtn = document.getElementById('nextSlideBtn');
+      if (prevBtn) prevBtn.textContent = langConfig[currentLang].prev;
+      if (nextBtn) nextBtn.textContent = langConfig[currentLang].next;
+    }
+
+    document.querySelectorAll('#slideDots .dot').forEach((d, idx) => {
+      d.classList.toggle('active', idx === currentSlide);
+    });
+  }
+
+  window.toggleMode = function () {
+    window.stopAudio();
+    isSlideMode = !isSlideMode;
+    document.body.classList.toggle('slide-mode', isSlideMode);
+    const modeBtn = document.getElementById('modeBtn');
+    if (modeBtn) {
+      modeBtn.textContent = isSlideMode ? langConfig[currentLang].scrollLabel : langConfig[currentLang].slideLabel;
+    }
+    if (isSlideMode) {
+      currentSlide = 0;
+      buildDots();
+    }
+    updateSlideView();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  window.goToSlide = function (idx) {
+    window.stopAudio();
+    const cards = getCards();
+    if (!cards.length) return;
+    currentSlide = (idx + cards.length) % cards.length;
+    updateSlideView();
+  };
+
+  window.nextSlide = function () {
+    window.goToSlide(currentSlide + 1);
+  };
+
+  window.prevSlide = function () {
+    window.goToSlide(currentSlide - 1);
+  };
+
+  function cleanTextForTTS(rawText) {
+    return rawText
+      .replace(/ﷺ/g, ' صلى الله عليه وسلم ')
+      .replace(/ﷻ/g, ' جل جلاله ')
+      .replace(/[•▪◆●■□►▸]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function splitIntoChunks(text, maxLen) {
+    const sentences = text.split(/([.،؛!؟?\n]+)/);
+    const chunks = [];
+    let current = '';
+    for (let i = 0; i < sentences.length; i++) {
+      const part = sentences[i];
+      if ((current + part).length <= maxLen) {
+        current += part;
+      } else {
+        if (current.trim()) chunks.push(current.trim());
+        if (part.length > maxLen) {
+          const words = part.split(' ');
+          let sub = '';
+          words.forEach(w => {
+            if ((sub + ' ' + w).length <= maxLen) {
+              sub = (sub + ' ' + w).trim();
+            } else {
+              if (sub) chunks.push(sub);
+              sub = w;
+            }
+          });
+          current = sub;
+        } else {
+          current = part;
+        }
       }
     }
+    if (current.trim()) chunks.push(current.trim());
+    return chunks.filter(c => c.length > 0);
   }
-  let idx = 0;
-  function nextChunk() {
-    if (idx >= chunks.length) return;
-    const q = encodeURIComponent(chunks[idx]);
-    const url = 'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=' + lang + '&q=' + q;
-    currentAudio = new Audio(url);
-    currentAudio.onended = () => { idx++; nextChunk(); };
-    currentAudio.onerror = () => { idx++; nextChunk(); };
-    currentAudio.play().catch(() => {});
-  }
-  nextChunk();
-}
 
-function setLanguage(lang) {
-  stopAudio();
-  currentLang = lang;
-  try { localStorage.setItem('tribook_lang', lang); } catch (e) {}
-
-  document.documentElement.lang = lang;
-  document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
-  document.body.classList.remove('theme-ar', 'theme-tr', 'theme-en');
-  document.body.classList.add('theme-' + lang);
-
-  ['ar', 'tr', 'en'].forEach(l => {
-    const b = document.getElementById('btn-' + l);
-    if (b) b.classList.toggle('active', l === lang);
-  });
-
-  const t = UI_LABELS[lang];
-  const authEl = document.getElementById('authorLine');
-  const platEl = document.getElementById('platformLine');
-  const modeEl = document.getElementById('modeBtn');
-  const pdfEl = document.getElementById('pdfBtn');
-  if (authEl) authEl.innerText = t.author;
-  if (platEl) platEl.innerText = t.platform;
-  if (modeEl) modeEl.innerText = isSlidesMode ? t.scrollBtn : t.slidesBtn;
-  if (pdfEl) pdfEl.innerText = t.pdfBtn;
-
-  const prevS = document.getElementById('prevSlideBtn');
-  const nextS = document.getElementById('nextSlideBtn');
-  if (prevS) prevS.innerText = t.prev;
-  if (nextS) nextS.innerText = t.next;
-
-  const tocL = document.getElementById('navToc');
-  const prevC = document.getElementById('navPrevCh');
-  const nextC = document.getElementById('navNextCh');
-  if (tocL) tocL.innerText = t.toc;
-  if (prevC) prevC.innerText = t.prevCh;
-  if (nextC) nextC.innerText = t.nextCh;
-
-  renderCards();
-  adjustSpacer();
-}
-
-function renderCards() {
-  const container = document.getElementById('cardsContainer');
-  if (!container || !window.CHAPTER_DATA) return;
-  const cards = window.CHAPTER_DATA[currentLang] || window.CHAPTER_DATA['ar'];
-  const t = UI_LABELS[currentLang];
-
-  container.innerHTML = cards.map((c, idx) => `
-    <article class="card ${idx === currentSlide ? 'active-slide' : ''}" data-index="${idx}">
-      <span class="card-badge">${c.badge}</span>
-      <h2>${c.title}</h2>
-      <ul>${c.points.map(p => `<li>${p}</li>`).join('')}</ul>
-      ${c.svg ? `<div class="visual-box">${c.svg}</div>` : ''}
-      ${c.tocHtml ? c.tocHtml : ''}
-      <div class="audio-bar">
-        <button type="button" class="audio-btn" onclick="speakCard(this)">${t.listen}</button>
-        <button type="button" class="audio-btn stop" onclick="stopAudio()">${t.stop}</button>
-      </div>
-    </article>
-  `).join('');
-
-  renderDots(cards.length);
-}
-
-function renderDots(count) {
-  const dotsWrap = document.getElementById('dotsWrap');
-  if (!dotsWrap) return;
-  dotsWrap.innerHTML = Array.from({ length: count }, (_, i) =>
-    `<span class="dot ${i === currentSlide ? 'active' : ''}" onclick="goToSlide(${i})"></span>`
-  ).join('');
-}
-
-function toggleSlidesMode() {
-  isSlidesMode = !isSlidesMode;
-  document.body.classList.toggle('slides-mode', isSlidesMode);
-  const modeEl = document.getElementById('modeBtn');
-  const t = UI_LABELS[currentLang];
-  if (modeEl) modeEl.innerText = isSlidesMode ? t.scrollBtn : t.slidesBtn;
-  updateSlideView();
-}
-
-function updateSlideView() {
-  const cards = document.querySelectorAll('.card');
-  if (!cards.length) return;
-  if (currentSlide >= cards.length) currentSlide = 0;
-  if (currentSlide < 0) currentSlide = cards.length - 1;
-  cards.forEach((c, i) => c.classList.toggle('active-slide', i === currentSlide));
-  renderDots(cards.length);
-}
-
-function goToSlide(idx) {
-  stopAudio();
-  currentSlide = idx;
-  updateSlideView();
-}
-
-function changeSlide(delta) {
-  stopAudio();
-  currentSlide += delta;
-  updateSlideView();
-}
-
-let touchStartX = 0;
-document.addEventListener('touchstart', e => {
-  if (!isSlidesMode) return;
-  touchStartX = e.changedTouches[0].screenX;
-}, { passive: true });
-
-document.addEventListener('touchend', e => {
-  if (!isSlidesMode) return;
-  const diff = e.changedTouches[0].screenX - touchStartX;
-  if (Math.abs(diff) > 45) {
-    const isRtl = currentLang === 'ar';
-    if (diff < 0) {
-      changeSlide(isRtl ? -1 : 1);
-    } else {
-      changeSlide(isRtl ? 1 : -1);
+  function clearAudioTimers() {
+    if (fallbackTimer) {
+      clearTimeout(fallbackTimer);
+      fallbackTimer = null;
     }
   }
-}, { passive: true });
 
-window.addEventListener('resize', adjustSpacer);
-window.addEventListener('DOMContentLoaded', () => {
-  let saved = 'ar';
-  try { saved = localStorage.getItem('tribook_lang') || 'ar'; } catch (e) {}
-  setLanguage(saved);
-});
+  window.stopAudio = function () {
+    isSpeaking = false;
+    speechQueue = [];
+    clearAudioTimers();
+    if (activeAudio) {
+      try {
+        activeAudio.pause();
+        activeAudio.src = '';
+      } catch (e) {}
+      activeAudio = null;
+    }
+    if ('speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch (e) {}
+    }
+    document.querySelectorAll('.btn-audio.play').forEach(b => b.classList.remove('playing'));
+  };
+
+  function speakWithBrowserSynth(fullText, lang, btn) {
+    if (!('speechSynthesis' in window)) {
+      window.stopAudio();
+      return;
+    }
+    try {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(fullText);
+      const targetCode = langConfig[lang].synth;
+      utter.lang = targetCode;
+      utter.rate = 0.96;
+
+      const voices = window.speechSynthesis.getVoices() || [];
+      const exactMatch = voices.find(v => v.lang && v.lang.toLowerCase() === targetCode.toLowerCase());
+      const prefixMatch = voices.find(v => v.lang && v.lang.toLowerCase().startsWith(lang.toLowerCase()));
+      if (exactMatch) utter.voice = exactMatch;
+      else if (prefixMatch) utter.voice = prefixMatch;
+
+      utter.onend = function () {
+        window.stopAudio();
+      };
+      utter.onerror = function () {
+        window.stopAudio();
+      };
+      window.speechSynthesis.speak(utter);
+    } catch (e) {
+      window.stopAudio();
+    }
+  }
+
+  function playNextCloudChunk(lang, fullText, btn) {
+    if (!isSpeaking || speechQueue.length === 0) {
+      window.stopAudio();
+      return;
+    }
+    const chunk = speechQueue.shift();
+    const ttsLang = langConfig[lang].tts;
+    const url = 'https://translate.google.com/translate_tts?ie=UTF-8&tl=' + encodeURIComponent(ttsLang) + '&client=gtx&q=' + encodeURIComponent(chunk);
+
+    const audio = new Audio();
+    audio.setAttribute('referrerpolicy', 'no-referrer');
+    audio.preload = 'auto';
+    audio.src = url;
+    activeAudio = audio;
+
+    let started = false;
+    clearAudioTimers();
+    fallbackTimer = setTimeout(function () {
+      if (!started && isSpeaking) {
+        try { audio.pause(); } catch (e) {}
+        speakWithBrowserSynth(fullText, lang, btn);
+      }
+    }, 3000);
+
+    audio.onplaying = function () {
+      started = true;
+      clearAudioTimers();
+    };
+
+    audio.onended = function () {
+      clearAudioTimers();
+      if (isSpeaking) {
+        playNextCloudChunk(lang, fullText, btn);
+      }
+    };
+
+    audio.onerror = function () {
+      clearAudioTimers();
+      if (isSpeaking) {
+        speakWithBrowserSynth(fullText, lang, btn);
+      }
+    };
+
+    const playPromise = audio.play();
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch(function () {
+        clearAudioTimers();
+        if (isSpeaking) {
+          speakWithBrowserSynth(fullText, lang, btn);
+        }
+      });
+    }
+  }
+
+  window.playCardAudio = function (btn) {
+    const wasPlaying = btn && btn.classList.contains('playing');
+    window.stopAudio();
+    if (wasPlaying) return;
+
+    const card = btn ? btn.closest('.card') : getCards()[currentSlide];
+    if (!card) return;
+
+    let activeBlock = card.querySelector('[data-lang-block="' + currentLang + '"]') ||
+                      card.querySelector('.lang-content.' + currentLang) ||
+                      card;
+
+    const clone = activeBlock.cloneNode(true);
+    clone.querySelectorAll('.audio-bar, svg, script, style, .badge').forEach(el => el.remove());
+    const text = cleanTextForTTS(clone.innerText || clone.textContent || '');
+    if (!text) return;
+
+    isSpeaking = true;
+    if (btn) btn.classList.add('playing');
+
+    speechQueue = splitIntoChunks(text, 160);
+    playNextCloudChunk(currentLang, text, btn);
+  };
+
+  window.speakCard = window.playCardAudio;
+
+  // Preload voices on Android Chrome
+  if ('speechSynthesis' in window && window.speechSynthesis.onvoiceschanged !== undefined) {
+    window.speechSynthesis.onvoiceschanged = function () {
+      window.speechSynthesis.getVoices();
+    };
+  }
+
+  // Touch Swipe & Tap Navigation in Slide Mode
+  let touchStartX = 0;
+  let touchStartY = 0;
+
+  document.addEventListener('touchstart', function (e) {
+    if (!isSlideMode || e.touches.length !== 1) return;
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
+  }, { passive: true });
+
+  document.addEventListener('touchend', function (e) {
+    if (!isSlideMode || e.changedTouches.length !== 1) return;
+    const target = e.target;
+    if (target.closest('button, a, .sticky-header, header, .audio-bar')) return;
+
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    const dy = e.changedTouches[0].clientY - touchStartY;
+
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+      if (currentLang === 'ar') {
+        if (dx > 0) window.nextSlide();
+        else window.prevSlide();
+      } else {
+        if (dx < 0) window.nextSlide();
+        else window.prevSlide();
+      }
+    }
+  }, { passive: true });
+
+  document.addEventListener('DOMContentLoaded', function () {
+    const initial = getSavedLang();
+    window.setLang(initial);
+    window.adjustSpacer();
+    window.addEventListener('resize', window.adjustSpacer);
+  });
+})();
