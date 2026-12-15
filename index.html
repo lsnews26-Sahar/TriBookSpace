@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+  <title>أمن الدول في الفترات الانتقالية — الفهرس — TriBook Space</title>
+  <link rel="stylesheet" href="trideck-style.css">
+</head>
+<body class="theme-ar">
+  <header class="fixed-header" id="fixedHeader">
+    <div class="header-inner">
+      <div class="brand-row">
+        <div class="brand-text">
+          <div class="author-line" id="authorLine">تأليف / مهندسة سحر زكي | باحثة وكاتبة</div>
+          <div class="platform-line" id="platformLine">منصة TriBook Space للكتب التفاعلية</div>
+        </div>
+        <div class="logo-circle"><svg viewBox="0 0 100 100" width="54" height="54" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="gBlue" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1D4ED8"/>
+      <stop offset="100%" stop-color="#0D9488"/>
+    </linearGradient>
+  </defs>
+  <circle cx="46" cy="46" r="36" fill="none" stroke="url(#gBlue)" stroke-width="3.2"/>
+  <ellipse cx="46" cy="46" rx="18" ry="36" fill="none" stroke="url(#gBlue)" stroke-width="2.6"/>
+  <line x1="10" y1="46" x2="82" y2="46" stroke="url(#gBlue)" stroke-width="2.6"/>
+  <path d="M16 28 Q46 34 76 28" fill="none" stroke="url(#gBlue)" stroke-width="2.4"/>
+  <path d="M16 64 Q46 58 76 64" fill="none" stroke="url(#gBlue)" stroke-width="2.4"/>
+  <g transform="translate(48,52)">
+    <rect x="0" y="0" width="44" height="34" rx="5" fill="#FFFFFF"/>
+    <path d="M4 6 Q13 2 22 7 L22 30 Q13 25 4 29 Z" fill="none" stroke="url(#gBlue)" stroke-width="2.8" stroke-linejoin="round"/>
+    <path d="M40 6 Q31 2 22 7 L22 30 Q31 25 40 29 Z" fill="none" stroke="url(#gBlue)" stroke-width="2.8" stroke-linejoin="round"/>
+  </g>
+</svg></div>
+      </div>
+      <div class="btn-grid-3">
+        <button type="button" class="ctrl-btn active" id="btn-ar" onclick="setLanguage('ar')">العربية</button>
+        <button type="button" class="ctrl-btn" id="btn-tr" onclick="setLanguage('tr')">Türkçe</button>
+        <button type="button" class="ctrl-btn" id="btn-en" onclick="setLanguage('en')">English</button>
+      </div>
+      <div class="btn-grid-2">
+        <button type="button" class="ctrl-btn" id="modeBtn" onclick="toggleSlidesMode()">وضع الشرائح</button>
+        <button type="button" class="ctrl-btn" id="pdfBtn" onclick="window.print()">حفظ PDF / طباعة</button>
+      </div>
+    </div>
+  </header>
+  <div id="headerSpacer"></div>
+  <main class="container">
+    <div id="cardsContainer"></div>
+    <div class="slides-nav" id="slidesNav">
+      <button type="button" class="ctrl-btn" id="prevSlideBtn" onclick="changeSlide(-1)">السابق</button>
+      <div class="dots-wrap" id="dotsWrap"></div>
+      <button type="button" class="ctrl-btn" id="nextSlideBtn" onclick="changeSlide(1)">التالي</button>
+    </div>
+    <nav class="chapter-nav">
+      <a href="#" class="nav-link disabled" id="navPrevCh">الفصل السابق</a>
+      <a href="index.html" class="nav-link" id="navToc">الفهرس الرئيسي</a>
+      <a href="Ch01.html" class="nav-link primary" id="navNextCh">الفصل التالي</a>
+    </nav>
+  </main>
+  <script>
+window.CHAPTER_DATA = {
+  ar: [
+    {
+      badge: "الكتاب التفاعلي | TriBook Space",
+      title: "أمن الدول في الفترات الانتقالية",
+      points: [
+        "تأليف: الكاتبة والباحثة مهندسة سحر زكي — دراسة استراتيجية وتاريخية معمقة.",
+        "يتناول الكتاب كيفية حماية كيان الدولة واستقرارها خلال مراحل التحول السياسي والانقسام.",
+        "يجمع بين التأصيل النظري لإدارة الأزمات ودروس التاريخ من دولة المدينة والخلافة الراشدة ودولة المماليك."
+      ],
+      svg: `<svg viewBox="0 0 610 125" xmlns="http://www.w3.org/2000/svg"><rect x="15" y="35" width="130" height="58" rx="10" fill="#FFF" stroke="#1D4ED8" stroke-width="2.2"/><text x="80" y="69" font-size="13" font-weight="700" fill="#1F2937" text-anchor="middle">١. إدارة الأزمة</text><line x1="147" y1="64" x2="163" y2="64" stroke="#1D4ED8" stroke-width="2.5"/><rect x="165" y="35" width="130" height="58" rx="10" fill="#FFF" stroke="#1D4ED8" stroke-width="2.2"/><text x="230" y="69" font-size="13" font-weight="700" fill="#1F2937" text-anchor="middle">٢. توازن القوى</text><line x1="297" y1="64" x2="313" y2="64" stroke="#1D4ED8" stroke-width="2.5"/><rect x="315" y="35" width="130" height="58" rx="10" fill="#FFF" stroke="#1D4ED8" stroke-width="2.2"/><text x="380" y="69" font-size="13" font-weight="700" fill="#1F2937" text-anchor="middle">٣. دولة المدينة</text><line x1="447" y1="64" x2="463" y2="64" stroke="#1D4ED8" stroke-width="2.5"/><rect x="465" y="35" width="130" height="58" rx="10" fill="#FFF" stroke="#1D4ED8" stroke-width="2.2"/><text x="530" y="69" font-size="13" font-weight="700" fill="#1F2937" text-anchor="middle">٤. المماليك وعين جالوت</text></svg>`
+    },
+    {
+      badge: "الفهرس التفاعلي للكتاب",
+      title: "فصول الكتاب الخمسة (اضغط للانتقال مباشرة)",
+      points: [
+        "يمكنك قراءة كل فصل أو الاستماع إليه بثلاث لغات أو حفظه بصيغة PDF."
+      ],
+      tocHtml: `
+        <a class="toc-item" href="Ch01.html"><span>الفصل الأول: الأزمة وكيفية مواجهتها</span><span>←</span></a>
+        <a class="toc-item" href="Ch02.html"><span>الفصل الثاني: الفترات الانتقالية وتوازن القوى</span><span>←</span></a>
+        <a class="toc-item" href="Ch03.html"><span>الفصل الثالث: دولة المدينة وتأسيس الدولة الأولى</span><span>←</span></a>
+        <a class="toc-item" href="Ch04.html"><span>الفصل الرابع: عهد الخليفة الأول أبو بكر الصديق</span><span>←</span></a>
+        <a class="toc-item" href="Ch05.html"><span>الفصل الخامس: دولة المماليك وعين جالوت والخاتمة</span><span>←</span></a>
+      `
+    }
+  ],
+  tr: [
+    {
+      badge: "Etkileşimli Kitap | TriBook Space",
+      title: "Geçiş Dönemlerinde Devlet Güvenliği",
+      points: [
+        "Yazar: Müh. Sahar Zaki — Stratejik ve tarihsel derinlemesine inceleme.",
+        "Siyasi dönüşüm ve kırılma süreçlerinde devletin bütünlüğünü ve istikrarını koruma yollarını ele alır.",
+        "Kriz yönetimi teorisini Medine Devleti, Raşid Halifeler ve Memlük Devleti dersleriyle birleştirir."
+      ],
+      svg: `<svg viewBox="0 0 610 125" xmlns="http://www.w3.org/2000/svg"><rect x="15" y="35" width="130" height="58" rx="10" fill="#FFF" stroke="#0369A1" stroke-width="2.2"/><text x="80" y="69" font-size="13" font-weight="700" fill="#1F2937" text-anchor="middle">1. Kriz Yönetimi</text><line x1="147" y1="64" x2="163" y2="64" stroke="#0369A1" stroke-width="2.5"/><rect x="165" y="35" width="130" height="58" rx="10" fill="#FFF" stroke="#0369A1" stroke-width="2.2"/><text x="230" y="69" font-size="13" font-weight="700" fill="#1F2937" text-anchor="middle">2. Güç Dengesi</text><line x1="297" y1="64" x2="313" y2="64" stroke="#0369A1" stroke-width="2.5"/><rect x="315" y="35" width="130" height="58" rx="10" fill="#FFF" stroke="#0369A1" stroke-width="2.2"/><text x="380" y="69" font-size="13" font-weight="700" fill="#1F2937" text-anchor="middle">3. Medine Devleti</text><line x1="447" y1="64" x2="463" y2="64" stroke="#0369A1" stroke-width="2.5"/><rect x="465" y="35" width="130" height="58" rx="10" fill="#FFF" stroke="#0369A1" stroke-width="2.2"/><text x="530" y="69" font-size="13" font-weight="700" fill="#1F2937" text-anchor="middle">4. Ayn Calut</text></svg>`
+    },
+    {
+      badge: "Etkileşimli İçindekiler",
+      title: "Kitabın Beş Bölümü (Gitmek için dokunun)",
+      points: [
+        "Her bölümü üç dilde okuyabilir, dinleyebilir veya PDF olarak kaydedebilirsiniz."
+      ],
+      tocHtml: `
+        <a class="toc-item" href="Ch01.html"><span>1. Bölüm: Kriz ve Başa Çıkma Yöntemleri</span><span>→</span></a>
+        <a class="toc-item" href="Ch02.html"><span>2. Bölüm: Geçiş Dönemleri ve Güç Dengesi</span><span>→</span></a>
+        <a class="toc-item" href="Ch03.html"><span>3. Bölüm: Medine Devleti ve İlk Kuruluş</span><span>→</span></a>
+        <a class="toc-item" href="Ch04.html"><span>4. Bölüm: İlk Halife Ebu Bekir Dönemi</span><span>→</span></a>
+        <a class="toc-item" href="Ch05.html"><span>5. Bölüm: Memlük Devleti, Ayn Calut ve Sonuç</span><span>→</span></a>
+      `
+    }
+  ],
+  en: [
+    {
+      badge: "Interactive Book | TriBook Space",
+      title: "State Security in Transitional Periods",
+      points: [
+        "Authored by Eng. Sahar Zaki — An in-depth strategic and historical study.",
+        "Examines how nations safeguard sovereignty and stability during political transitions.",
+        "Bridges crisis management theory with historical lessons from Medina, the Rashidun Caliphate, and the Mamluks."
+      ],
+      svg: `<svg viewBox="0 0 610 125" xmlns="http://www.w3.org/2000/svg"><rect x="15" y="35" width="130" height="58" rx="10" fill="#FFF" stroke="#0D9488" stroke-width="2.2"/><text x="80" y="69" font-size="13" font-weight="700" fill="#1F2937" text-anchor="middle">1. Crisis Mgmt</text><line x1="147" y1="64" x2="163" y2="64" stroke="#0D9488" stroke-width="2.5"/><rect x="165" y="35" width="130" height="58" rx="10" fill="#FFF" stroke="#0D9488" stroke-width="2.2"/><text x="230" y="69" font-size="13" font-weight="700" fill="#1F2937" text-anchor="middle">2. Power Balance</text><line x1="297" y1="64" x2="313" y2="64" stroke="#0D9488" stroke-width="2.5"/><rect x="315" y="35" width="130" height="58" rx="10" fill="#FFF" stroke="#0D9488" stroke-width="2.2"/><text x="380" y="69" font-size="13" font-weight="700" fill="#1F2937" text-anchor="middle">3. Medina State</text><line x1="447" y1="64" x2="463" y2="64" stroke="#0D9488" stroke-width="2.5"/><rect x="465" y="35" width="130" height="58" rx="10" fill="#FFF" stroke="#0D9488" stroke-width="2.2"/><text x="530" y="69" font-size="13" font-weight="700" fill="#1F2937" text-anchor="middle">4. Ain Jalut</text></svg>`
+    },
+    {
+      badge: "Interactive Table of Contents",
+      title: "Five Chapters (Tap to Open)",
+      points: [
+        "Read, listen in three languages, or export any chapter as a formatted PDF."
+      ],
+      tocHtml: `
+        <a class="toc-item" href="Ch01.html"><span>Chapter 1: Crisis & Confrontation Strategies</span><span>→</span></a>
+        <a class="toc-item" href="Ch02.html"><span>Chapter 2: Transitional Periods & Balance of Power</span><span>→</span></a>
+        <a class="toc-item" href="Ch03.html"><span>Chapter 3: The State of Medina & First Foundation</span><span>→</span></a>
+        <a class="toc-item" href="Ch04.html"><span>Chapter 4: Caliph Abu Bakr & State Consolidation</span><span>→</span></a>
+        <a class="toc-item" href="Ch05.html"><span>Chapter 5: The Mamluk State, Ain Jalut & Conclusion</span><span>→</span></a>
+      `
+    }
+  ]
+};
+  </script>
+  <script src="trideck-engine.js"></script>
+</body>
+</html>
